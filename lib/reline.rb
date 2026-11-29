@@ -91,6 +91,10 @@ module Reline
       else
         @completion_append_character = nil
       end
+      # GNU readline applies a change made from the completion function to the
+      # completion in progress. The editor is created before that function runs,
+      # so the value copied at readline start would otherwise stay in place.
+      line_editor&.completion_append_character = @completion_append_character
     end
 
     def basic_word_break_characters=(v)
