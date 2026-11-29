@@ -51,6 +51,32 @@ class Reline::Test < Reline::TestCase
     Reline.completion_append_character = completion_append_character
   end
 
+  def test_completion_proc_updates_append_character
+    @config = Reline.core.config
+    @config.autocompletion = false
+    @encoding = Reline.core.encoding
+    @line_editor = Reline.line_editor
+    @line_editor.reset('> ')
+    Reline.completion_append_character = ' '
+    assert_equal(' ', @line_editor.completion_append_character)
+
+    # readline copies the proc onto the editor once, before editing starts.
+    Reline.completion_proc = proc { |word|
+      Reline.completion_append_character = word == 'di' ? '' : '/'
+      [word == 'di' ? 'dir' : 'file']
+    }
+    @line_editor.completion_proc = Reline.completion_proc
+    input_keys('f')
+    input_keys("\C-i")
+    assert_line_around_cursor('file/', '')
+    input_keys(' di')
+    input_keys("\C-i")
+    assert_line_around_cursor('file/ dir', '')
+  ensure
+    Reline.completion_proc = nil
+    Reline.completion_append_character = nil
+  end
+
   def test_basic_word_break_characters
     basic_word_break_characters = Reline.basic_word_break_characters
 
