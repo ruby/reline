@@ -17,6 +17,30 @@ It's compatible with the readline standard library.
 
 See [the document of readline stdlib](https://docs.ruby-lang.org/en/3.2/Readline.html) or [bin/example](https://github.com/ruby/reline/blob/master/bin/example).
 
+#### Tab completion
+
+Set `Reline.completion_proc` to provide completion candidates. Reline passes
+the word being completed to the callback. Return an array of matching strings.
+
+```ruby
+require "reline"
+
+commands = %w[help list quit]
+Reline.completion_proc = proc do |word|
+  commands.select { |command| command.start_with?(word) }
+end
+
+while (line = Reline.readline("demo> "))
+  break if line == "quit"
+
+  puts "You entered: #{line}"
+end
+```
+
+Save this as `completion.rb` and run `ruby completion.rb` in a terminal.
+Type `li`, press Tab to complete `list`, and press Enter to submit it.
+Type `quit` and press Enter to exit.
+
 ### Multi-line editing mode
 
 ```ruby
