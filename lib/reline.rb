@@ -279,6 +279,11 @@ module Reline
 
     def readline(_prompt = '', _add_history = false, prompt: _prompt, add_history: _add_history, rprompt: nil)
       @mutex.synchronize do
+        # Only the last prompt line participates in editing and redisplay.
+        prefix, newline, prompt = prompt.rpartition("\n")
+        unless newline.empty?
+          io_gate.write(Reline::Unicode.strip_non_printing_start_end(prefix) + newline)
+        end
         io_gate.with_raw_input do
           inner_readline(prompt, add_history, false, rprompt: rprompt)
         end
