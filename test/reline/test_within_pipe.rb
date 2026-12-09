@@ -26,6 +26,14 @@ class Reline::WithinPipeTest < Reline::TestCase
     Reline.test_reset
   end
 
+  def test_readline_multiline_prompt_formatting
+    @writer.write("abc\n")
+    assert_equal "abc", Reline.readline("\1\e[32m\2First\r\nSecond\n> \1\e[0m\2")
+    output = @reader.read_nonblock(4096)
+    assert_include output, "\e[32mFirst\r\nSecond\r\n"
+    assert_include output, "\e[32m> \e[0m"
+  end
+
   def test_simple_input
     @writer.write("abc\n")
     assert_equal 'abc', Reline.readmultiline(&proc{ true })

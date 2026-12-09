@@ -282,7 +282,10 @@ module Reline
         # Only the last prompt line participates in editing and redisplay.
         prefix, newline, prompt = prompt.rpartition("\n")
         unless newline.empty?
-          io_gate.write(Reline::Unicode.strip_non_printing_start_end(prefix) + newline)
+          prefix = Reline::Unicode.strip_non_printing_start_end(prefix + newline)
+          io_gate.write(prefix.gsub(/\r?\n/, "\r\n"))
+          # Redisplay resets the terminal attributes before drawing the prompt.
+          prompt = prefix.scan(/\e\[[0-9:;]*m/).join + prompt
         end
         io_gate.with_raw_input do
           inner_readline(prompt, add_history, false, rprompt: rprompt)
