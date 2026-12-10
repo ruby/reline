@@ -39,6 +39,12 @@ end
 
 Save this as `completion.rb` and run `ruby completion.rb` in a terminal.
 Type `li`, press Tab to complete `list`, and press Enter to submit it.
+
+At an empty prompt, the callback receives an empty string, so this example
+returns all three commands. The commands share no prefix, so press Tab twice
+to see the list. To show the list on the first Tab, add
+`set show-all-if-ambiguous on` to your inputrc file.
+
 Type `quit` and press Enter to exit.
 
 ### Multi-line editing mode
