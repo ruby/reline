@@ -183,6 +183,22 @@ begin
       close
     end
 
+    def test_readline_with_newlines_in_prompt
+      code = <<~'RUBY'
+        puts 'Ready.'
+        Reline.readline("\nStatus\n> ")
+      RUBY
+      start_terminal(6, 30, ['ruby', "-I#{@pwd}/lib", '-rreline', '-e', code], startup_message: 'Ready.')
+      write("ac\e[Db")
+      assert_screen(<<~EOC)
+        Ready.
+
+        Status
+        > abc
+      EOC
+      close
+    end
+
     def test_rprompt
       start_terminal(5, 40, %W{ruby -I#{@pwd}/lib #{@pwd}/test/reline/yamatanooroti/multiline_repl --rprompt [RPROMPT]}, startup_message: 'Multiline REPL.')
       assert_screen(<<~EOC)

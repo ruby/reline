@@ -279,6 +279,14 @@ module Reline
 
     def readline(_prompt = '', _add_history = false, prompt: _prompt, add_history: _add_history, rprompt: nil)
       @mutex.synchronize do
+        # Only the last prompt line participates in editing and redisplay.
+        prefix, newline, prompt = prompt.rpartition("\n")
+        unless newline.empty?
+          prefix = Reline::Unicode.strip_non_printing_start_end(prefix + newline)
+          io_gate.write(prefix.gsub(/\r?\n/, "\r\n"))
+          # Redisplay resets the terminal attributes before drawing the prompt.
+          prompt = prefix.scan(/\e\[[0-9:;]*m/).join + prompt
+        end
         io_gate.with_raw_input do
           inner_readline(prompt, add_history, false, rprompt: rprompt)
         end
