@@ -734,6 +734,44 @@ class Reline::ViInsertTest < Reline::TestCase
     assert_line_around_cursor('aaa bbb ', '__ ddd')
   end
 
+  # The target character of f, t, F and T must not run its own vi command
+  # binding (x, a, i, p and so on) while an operator is waiting.
+  def test_vi_delete_meta_with_vi_next_char_target_bound_to_command
+    input_keys("abxcd\C-[0")
+    input_keys('dfx')
+    assert_line_around_cursor('', 'cd')
+  end
+
+  def test_vi_delete_meta_with_vi_to_next_char_target_bound_to_command
+    input_keys("abxcd\C-[0")
+    input_keys('dtx')
+    assert_line_around_cursor('', 'xcd')
+  end
+
+  def test_vi_delete_meta_with_vi_prev_char_target_bound_to_command
+    input_keys("bacda\C-[")
+    input_keys('dFa')
+    assert_line_around_cursor('b', 'a')
+  end
+
+  def test_vi_delete_meta_with_vi_to_prev_char_target_bound_to_command
+    input_keys("bacda\C-[")
+    input_keys('dTa')
+    assert_line_around_cursor('ba', 'a')
+  end
+
+  def test_vi_change_meta_with_vi_next_char_target_bound_to_command
+    input_keys("abxcd\C-[0")
+    input_keys('cfxfoo')
+    assert_line_around_cursor('foo', 'cd')
+  end
+
+  def test_vi_yank_with_vi_next_char_target_bound_to_command
+    input_keys("abxcd\C-[0")
+    input_keys('yfxP')
+    assert_line_around_cursor('ab', 'xabxcd')
+  end
+
   def test_vi_delete_meta_with_arg
     input_keys("aaa bbb ccc ddd\C-[03w")
     assert_line_around_cursor('aaa bbb ccc ', 'ddd')
