@@ -45,6 +45,16 @@ Rake::TestTask.new(:test_yamatanooroti) do |t|
 end
 
 
+namespace :rbs do
+  task :test do
+    sh "ruby -I lib test_sig/test_reline.rb"
+  end
+
+  task :validate do
+    sh "rbs -r forwardable -I sig validate"
+  end
+end
+
 task default: :test
 
 RDoc::Task.new do |rdoc|
