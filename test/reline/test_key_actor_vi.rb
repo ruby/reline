@@ -361,6 +361,11 @@ class Reline::ViInsertTest < Reline::TestCase
     assert_line_around_cursor("a\C-a\C-a\C-a1111", 'b')
   end
 
+  def test_vi_change_case_in_local_encoding
+    input_keys("ＡΣb\C-[02~iZ")
+    assert_line_around_cursor("ａσZ", "b")
+  end
+
   def test_vi_change_case
     input_keys("aBc\C-[0~")
     assert_line_around_cursor('A', 'Bc')

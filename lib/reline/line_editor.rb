@@ -2213,7 +2213,18 @@ class Reline::LineEditor
     return if characters.empty?
 
     replacement = characters.map do |character|
-      swapped = character.swapcase
+      if character.ascii_only? || character.encoding == Encoding::UTF_8
+        swapped = character.swapcase
+      else
+        begin
+          utf8 = character.encode(Encoding::UTF_8)
+          swapped = utf8.swapcase
+          next character if swapped == utf8
+          swapped = swapped.encode(character.encoding)
+        rescue EncodingError
+          next character
+        end
+      end
       # Keep one editing position per grapheme.
       swapped.each_grapheme_cluster.one? ? swapped : character
     end.join
