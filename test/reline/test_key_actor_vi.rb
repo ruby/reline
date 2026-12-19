@@ -361,6 +361,34 @@ class Reline::ViInsertTest < Reline::TestCase
     assert_line_around_cursor("a\C-a\C-a\C-a1111", 'b')
   end
 
+  def test_vi_change_case
+    input_keys("aBc\C-[0~")
+    assert_line_around_cursor('A', 'Bc')
+    input_keys('2~')
+    assert_line_around_cursor('Ab', 'C')
+    assert_equal(:vi_command, editing_mode_label)
+  end
+
+  def test_vi_change_case_with_count_beyond_end
+    input_keys("abc\C-[09~")
+    assert_line_around_cursor('AB', 'C')
+  end
+
+  def test_vi_change_case_on_empty_line_and_nonletter
+    input_keys("\C-[~")
+    assert_line_around_cursor('', '')
+    input_keys("i1a\C-[0")
+    @line_editor.auto_indent_proc = proc { 2 }
+    input_keys('~')
+    assert_line_around_cursor('1', 'a')
+  end
+
+  def test_vi_change_case_with_grapheme_clusters
+    omit_unless_utf8
+    input_keys("a\u0308äßz\C-[03~")
+    assert_line_around_cursor("A\u0308Äß", 'z')
+  end
+
   def test_vi_replace_char
     input_keys("abcdef\C-[03l")
     assert_line_around_cursor('abc', 'def')

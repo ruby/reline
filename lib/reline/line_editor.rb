@@ -2207,6 +2207,29 @@ class Reline::LineEditor
     }
   end
 
+  private def vi_change_case(_key, arg: 1)
+    remaining = current_line.byteslice(@byte_pointer..-1)
+    characters = remaining.each_grapheme_cluster.take([arg, remaining.bytesize].min)
+    return if characters.empty?
+
+    replacement = characters.map do |character|
+      swapped = character.swapcase
+      # Keep one editing position per grapheme.
+      swapped.each_grapheme_cluster.one? ? swapped : character
+    end.join
+
+    replaced_size = characters.sum(&:bytesize)
+    next_byte = @byte_pointer + replacement.bytesize
+    if replacement == remaining.byteslice(0, replaced_size)
+      @byte_pointer = next_byte
+      return
+    end
+
+    before = current_line.byteslice(0, @byte_pointer)
+    after = remaining.byteslice(replaced_size..-1)
+    set_current_line(before + replacement + after, next_byte)
+  end
+
   private def vi_replace_char(key, arg: 1)
     @waiting_proc = ->(k, _sym) {
       if arg == 1

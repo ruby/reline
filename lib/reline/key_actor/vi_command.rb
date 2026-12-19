@@ -253,7 +253,7 @@ module Reline::KeyActor
     # 125 }
     nil,
     # 126 ~
-    nil,
+    :vi_change_case,
     # 127 ^?
     :em_delete_prev_char,
     # 128 M-^@
