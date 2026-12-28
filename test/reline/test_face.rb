@@ -7,10 +7,12 @@ class Reline::Face::Test < Reline::TestCase
 
   def setup
     @colorterm_backup = ENV['COLORTERM']
+    @no_color_backup = ENV['NO_COLOR']
     ENV['COLORTERM'] = 'truecolor'
   end
 
   def teardown
+    ENV['NO_COLOR'] = @no_color_backup
     Reline::Face.reset_to_initial_configs
     ENV['COLORTERM'] = @colorterm_backup
   end
@@ -100,6 +102,35 @@ class Reline::Face::Test < Reline::TestCase
   end
 
   class WithoutSetupTest < self
+    def test_completion_dialog_with_no_color
+      ENV['NO_COLOR'] = '0'
+      Reline::Face.reset_to_initial_configs
+      face = Reline::Face[:completion_dialog]
+      assert_equal RESET_SGR, face[:default]
+      assert_equal "#{RESET_SGR}\e[7m", face[:enhanced]
+      assert_equal RESET_SGR, face[:scrollbar]
+    end
+
+    def test_completion_dialog_with_empty_or_unset_no_color
+      [nil, ''].each do |value|
+        ENV['NO_COLOR'] = value
+        Reline::Face.reset_to_initial_configs
+        face = Reline::Face[:completion_dialog]
+        assert_equal "#{RESET_SGR}\e[97;100m", face[:default]
+        assert_equal "#{RESET_SGR}\e[30;47m", face[:enhanced]
+        assert_equal "#{RESET_SGR}\e[37;100m", face[:scrollbar]
+      end
+    end
+
+    def test_explicit_completion_dialog_colors_override_no_color
+      ENV['NO_COLOR'] = '1'
+      Reline::Face.reset_to_initial_configs
+      Reline::Face.config(:completion_dialog) do |face|
+        face.define :enhanced, foreground: :blue
+      end
+      assert_equal "#{RESET_SGR}\e[34m", Reline::Face[:completion_dialog][:enhanced]
+    end
+
     def test_my_config_default
       Reline::Face.config(:my_config) do |face|
         # do nothing
