@@ -239,6 +239,33 @@ class Reline::KeyActor::EmacsTest < Reline::TestCase
     assert_line_around_cursor('abcd012ABCa', '')
   end
 
+  def test_move_to_buffer_beg_and_end_on_single_line
+    input_keys('abc')
+    assert_line_around_cursor('abc', '')
+
+    input_key_by_symbol(:beginning_of_buffer)
+    assert_line_index(0)
+    assert_line_around_cursor('', 'abc')
+
+    input_key_by_symbol(:end_of_buffer)
+    assert_line_index(0)
+    assert_line_around_cursor('abc', '')
+  end
+
+  def test_move_to_buffer_beg_and_end
+    @line_editor.multiline_on
+    @line_editor.confirm_multiline_termination_proc = proc {}
+    input_keys("one\ntwo\nthree")
+
+    input_key_by_symbol(:end_of_buffer)
+    assert_line_index(2)
+    assert_line_around_cursor('three', '')
+
+    input_key_by_symbol(:beginning_of_buffer)
+    assert_line_index(0)
+    assert_line_around_cursor('', 'one')
+  end
+
   def test_em_delete
     input_keys('ab')
     assert_line_around_cursor('ab', '')
