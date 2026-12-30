@@ -1440,6 +1440,25 @@ class Reline::LineEditor
   end
   alias_method :beginning_of_line, :ed_move_to_beg
 
+  private def ed_move_to_buffer_beg(_key)
+    @line_index = 0
+    @line = @buffer_of_lines.first
+    @byte_pointer = 0
+    @cursor = 0
+    @cursor_max = calculate_width(@line)
+    @rerender_all = true
+  end
+  alias_method :beginning_of_buffer, :ed_move_to_buffer_beg
+
+  private def ed_move_to_buffer_end(_key)
+    @line_index = @buffer_of_lines.length - 1
+    @line = @buffer_of_lines.last
+    @byte_pointer = @line.bytesize
+    @cursor = @cursor_max = calculate_width(@line)
+    @rerender_all = true
+  end
+  alias_method :end_of_buffer, :ed_move_to_buffer_end
+
   private def vi_zero(key)
     if @vi_arg
       ed_argument_digit(key)
