@@ -17,3 +17,7 @@ gem 'test-unit-ruby-core'
 
 # Only used in ci to run readline-ext test using Reline as Readline
 gem 'readline'
+
+group :sig, optional: true do
+  gem 'rbs'
+end

@@ -1,0 +1,271 @@
+# Reline is a pure Ruby replacement for GNU Readline/Editline.
+module Reline
+  extend Forwardable
+  extend SingleForwardable
+
+  VERSION: String
+
+  # Called with the word before the cursor and, depending on how many
+  # parameters it takes, the text before and after that word; returns the
+  # candidates (anything but an Array is ignored). Reline reads its
+  # `parameters`, so it has to be a Proc or a Method.
+  type completion_proc = ^(String target, ?String preposing, ?String postposing) -> Array[String]?
+                       | Proc
+                       | Method
+
+  # Called with the whole input (lines joined with "\n") before it is
+  # printed; returning nil prints the input unchanged.
+  type output_modifier_proc = ^(String output, complete: bool) -> String?
+                            | _OutputModifier
+
+  interface _OutputModifier
+    def call: (String output, complete: bool) -> String?
+  end
+
+  # Called with the lines of a multiline input; returns one prompt per line.
+  type prompt_proc = ^(Array[String] lines) -> Array[String]
+                   | _Prompt
+
+  interface _Prompt
+    def call: (Array[String] lines) -> Array[String]
+  end
+
+  # Called with the lines up to the current one, the line index, the byte
+  # position of the cursor and whether a newline was just inserted; returns
+  # the indent width, or nil to leave the line unchanged.
+  type auto_indent_proc = ^(Array[String] lines, Integer line_index, Integer byte_pointer, bool is_newline) -> Integer?
+                        | _AutoIndent
+
+  interface _AutoIndent
+    def call: (Array[String] lines, Integer line_index, Integer byte_pointer, bool is_newline) -> Integer?
+  end
+
+  # Called with the candidate when completion found a perfect match.
+  type dig_perfect_match_proc = ^(String matched) -> void
+                              | _DigPerfectMatch
+
+  interface _DigPerfectMatch
+    def call: (String matched) -> void
+  end
+
+  # Called with no arguments right before Reline starts reading input.
+  type pre_input_hook = ^() -> void
+                      | _PreInputHook
+
+  interface _PreInputHook
+    def call: () -> void
+  end
+
+  class ConfigEncodingConversionError < StandardError
+  end
+
+  # A key press, as Reline hands it to dialog procs. `char` and
+  # `method_symbol` are nil for EOF.
+  class Key < Struct[untyped]
+    attr_accessor char: String?
+    attr_accessor method_symbol: Symbol?
+    attr_accessor unused_boolean: bool?
+
+    def self.new: (?String? char, ?Symbol? method_symbol, ?bool? unused_boolean) -> instance
+
+    # Returns nil when the key has no method symbol (EOF).
+    def match?: (Symbol? sym) -> bool?
+  end
+
+  # The input history, Reline::HISTORY. Reading or writing an index outside
+  # the history raises IndexError.
+  class History < Array[String]
+    def initialize: (Reline::Config config) -> void
+
+    def to_s: () -> String
+
+    def delete_at: (Integer index) -> String
+
+    def []: (Integer index) -> String
+          | (Range[Integer?] range) -> Array[String]?
+
+    def []=: (Integer index, String val) -> String
+
+    # Returns the argument list, not the history.
+    def concat: (*Array[String] lists) -> Array[Array[String]]
+
+    def push: (*String val) -> self
+
+    def <<: (String val) -> self
+  end
+
+  HISTORY: History
+
+  # Settings read from inputrc. Reline creates one; applications usually
+  # change them through Reline's own methods (autocompletion=,
+  # completion_case_fold=, vi_editing_mode, ...).
+  class Config
+    class InvalidInputrc < RuntimeError
+    end
+
+    interface _ReadLines
+      def readlines: () -> Array[String]
+    end
+
+    def initialize: () -> void
+
+    attr_accessor autocompletion: bool
+
+    attr_accessor completion_ignore_case: boolish
+
+    # A negative size keeps an unlimited history; 0 keeps none.
+    attr_accessor history_size: Integer
+
+    # Milliseconds.
+    attr_accessor keyseq_timeout: Integer
+
+    def editing_mode_is?: (*Symbol val) -> bool
+
+    def loaded?: () -> bool
+
+    # Reads an inputrc file (the default one without an argument). Returns
+    # nil when the file does not exist or is invalid (with a warning).
+    def read: (?(String | _ReadLines)? file) -> self?
+  end
+
+  # Text attributes of the dialogs Reline draws (completion menu).
+  class Face
+    # The object Face.config yields and Face.[] returns (Reline::Face::Config,
+    # a private constant).
+    interface _Config
+      def define: (Symbol name, ?foreground: Symbol | String, ?background: Symbol | String, ?style: Symbol | Array[Symbol]) -> Hash[Symbol, Symbol | String | Array[Symbol]]
+
+      def []: (Symbol name) -> String
+
+      def definition: () -> Hash[Symbol, Hash[Symbol, Symbol | String | Array[Symbol]]]
+    end
+
+    def self.truecolor?: () -> bool
+
+    def self.force_truecolor: () -> void
+
+    def self.[]: (Symbol name) -> _Config?
+
+    def self.config: (Symbol name) { (_Config conf) -> void } -> _Config
+
+    def self.configs: () -> Hash[Symbol, Hash[Symbol, Hash[Symbol, Symbol | String | Array[Symbol]]]]
+
+    def self.reset_to_initial_configs: () -> void
+  end
+
+  def self.readline: (?String prompt, ?boolish add_history, ?prompt: String, ?add_history: boolish, ?rprompt: String?) -> String?
+
+  # The block gets the whole input and returns whether it is complete.
+  # Returns nil when the input is aborted by EOF (C-d).
+  def self.readmultiline: (?String prompt, ?boolish add_history, ?prompt: String, ?add_history: boolish, ?rprompt: String?) { (String input) -> boolish } -> String?
+
+  def self.completion_append_character: () -> String?
+
+  def self.completion_append_character=: (String? char) -> String?
+
+  def self.basic_word_break_characters: () -> String
+
+  def self.basic_word_break_characters=: (String chars) -> String
+
+  def self.completer_word_break_characters: () -> String
+
+  def self.completer_word_break_characters=: (String chars) -> String
+
+  def self.basic_quote_characters: () -> String
+
+  def self.basic_quote_characters=: (String chars) -> String
+
+  def self.completer_quote_characters: () -> String
+
+  def self.completer_quote_characters=: (String chars) -> String
+
+  def self.filename_quote_characters: () -> String
+
+  def self.filename_quote_characters=: (String chars) -> String
+
+  def self.special_prefixes: () -> String
+
+  def self.special_prefixes=: (String chars) -> String
+
+  def self.completion_proc: () -> completion_proc?
+
+  def self.completion_proc=: (completion_proc? callable) -> completion_proc?
+
+  def self.output_modifier_proc: () -> output_modifier_proc?
+
+  def self.output_modifier_proc=: (output_modifier_proc? callable) -> output_modifier_proc?
+
+  def self.prompt_proc: () -> prompt_proc?
+
+  def self.prompt_proc=: (prompt_proc? callable) -> prompt_proc?
+
+  def self.auto_indent_proc: () -> auto_indent_proc?
+
+  def self.auto_indent_proc=: (auto_indent_proc? callable) -> auto_indent_proc?
+
+  def self.pre_input_hook: () -> pre_input_hook?
+
+  def self.pre_input_hook=: (pre_input_hook? callable) -> pre_input_hook?
+
+  def self.dig_perfect_match_proc: () -> dig_perfect_match_proc?
+
+  def self.dig_perfect_match_proc=: (dig_perfect_match_proc? callable) -> dig_perfect_match_proc?
+
+  def self.completion_case_fold: () -> boolish
+
+  def self.completion_case_fold=: (boolish case_fold) -> boolish
+
+  # The quote character the current completion started with, while the
+  # completion proc runs.
+  def self.completion_quote_character: () -> String?
+
+  def self.autocompletion: () -> bool
+
+  def self.autocompletion=: (bool enabled) -> bool
+
+  # Returns nil when the IO gate cannot change its input (Windows console).
+  def self.input=: (IO? input) -> IO?
+
+  def self.output=: (IO? output) -> IO?
+
+  def self.vi_editing_mode: () -> nil
+
+  def self.emacs_editing_mode: () -> nil
+
+  def self.vi_editing_mode?: () -> bool
+
+  def self.emacs_editing_mode?: () -> bool
+
+  # [rows, columns]
+  def self.get_screen_size: () -> [Integer, Integer]
+
+  def self.ambiguous_width: () -> Integer
+
+  def self.eof?: () -> bool
+
+  def self.delete_text: (?Integer start, ?Integer length) -> void
+                      | (Range[Integer] range) -> void
+
+  # The current input, or nil after EOF.
+  def self.line_buffer: () -> String?
+
+  # The cursor position in bytes.
+  def self.point: () -> Integer
+
+  def self.point=: (Integer byte_pointer) -> Integer
+
+  def self.insert_text: (String text) -> self
+
+  def self.redisplay: () -> void
+
+  # Pushes a byte back onto the input.
+  def self.ungetc: (Integer byte) -> void
+
+  def eof?: () -> bool
+
+  private
+
+  def readline: (?String prompt, ?boolish add_history, ?prompt: String, ?add_history: boolish, ?rprompt: String?) -> String?
+
+  def readmultiline: (?String prompt, ?boolish add_history, ?prompt: String, ?add_history: boolish, ?rprompt: String?) { (String input) -> boolish } -> String?
+end

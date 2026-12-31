@@ -22,7 +22,7 @@ Gem::Specification.new do |spec|
     'README.md',
     'license_of_rb-readline'
   ] + Dir.chdir(File.expand_path('..', __FILE__)) do
-    Dir.glob("lib/**/*").map {|f| f unless File.directory?(f) }.compact
+    Dir.glob("{lib,sig}/**/*").map {|f| f unless File.directory?(f) }.compact
   end
   spec.require_paths = ['lib']
   spec.metadata = {
