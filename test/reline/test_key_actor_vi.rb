@@ -783,6 +783,51 @@ class Reline::ViInsertTest < Reline::TestCase
     assert_line_around_cursor('', '22')
   end
 
+  def test_vi_delete_with_zero_motion
+    input_keys("hello world\C-[$d0")
+    assert_line_around_cursor('', 'd')
+  end
+
+  def test_vi_change_with_zero_motion
+    input_keys("hello world\C-[$c0X\C-[")
+    assert_line_around_cursor('', 'Xd')
+  end
+
+  def test_vi_yank_with_zero_motion
+    input_keys("hello world\C-[$y0P")
+    assert_line_around_cursor('hello worlhello wor', 'ld')
+  end
+
+  def test_vi_delete_with_first_print_motion
+    input_keys("  hello world\C-[$d^")
+    assert_line_around_cursor('  ', 'd')
+  end
+
+  def test_vi_delete_with_first_print_motion_without_indent
+    input_keys("hello world\C-[$d^")
+    assert_line_around_cursor('', 'd')
+  end
+
+  def test_vi_change_with_first_print_motion
+    input_keys("  hello world\C-[$c^X\C-[")
+    assert_line_around_cursor('  ', 'Xd')
+  end
+
+  def test_vi_yank_with_first_print_motion
+    input_keys("hello world\C-[$y^P")
+    assert_line_around_cursor('hello worlhello wor', 'ld')
+  end
+
+  def test_vi_zero_after_operator_count_is_a_digit
+    input_keys("hello world\C-[0d10l")
+    assert_line_around_cursor('', 'd')
+  end
+
+  def test_vi_zero_motion_after_operator_with_count
+    input_keys("hello world\C-[$2d0")
+    assert_line_around_cursor('', 'd')
+  end
+
   def test_vi_waiting_operator_cancel
     input_keys("aaa bbb ccc\C-[02w")
     assert_line_around_cursor('aaa bbb ', 'ccc')

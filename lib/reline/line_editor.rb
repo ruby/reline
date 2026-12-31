@@ -32,6 +32,7 @@ class Reline::LineEditor
     vi_next_big_word
     vi_prev_big_word
     vi_end_big_word
+    vi_first_print
   }
 
   module CompletionState
@@ -925,7 +926,8 @@ class Reline::LineEditor
     # Reject multibyte input (converted to ed_insert) in vi_command mode
     return if method_symbol == :ed_insert && @config.editing_mode_is?(:vi_command) && !@waiting_proc
 
-    if ARGUMENT_DIGIT_METHODS.include?(method_symbol) && !@waiting_proc
+    zero_motion = vi_zero_motion?(method_symbol)
+    if ARGUMENT_DIGIT_METHODS.include?(method_symbol) && !@waiting_proc && !zero_motion
       wrap_method_call(method_symbol, key, false)
       return
     end
@@ -933,8 +935,14 @@ class Reline::LineEditor
     if @vi_waiting_operator
       if @waiting_proc || VI_MOTIONS.include?(method_symbol)
         old_byte_pointer = @byte_pointer
+        # vi_zero reads a 0 as a digit whenever a count is set, and the count is
+        # set here before the motion runs, so hide it while 0 moves to the
+        # beginning of the line.
+        saved_vi_arg = @vi_arg
         @vi_arg = (@vi_arg || 1) * @vi_waiting_operator_arg
+        @vi_arg = nil if zero_motion
         wrap_method_call(method_symbol, key, true)
+        @vi_arg = saved_vi_arg if zero_motion
         unless @waiting_proc
           byte_pointer_diff = @byte_pointer - old_byte_pointer
           @byte_pointer = old_byte_pointer
@@ -994,6 +1002,12 @@ class Reline::LineEditor
     @vi_waiting_operator_arg = nil
     @searching_prompt = nil
     @drop_terminate_spaces = false
+  end
+
+  # After an operator, a 0 that does not continue a count is the "beginning of
+  # line" motion, as in `d0`, not a digit of a count.
+  private def vi_zero_motion?(method_symbol)
+    method_symbol == :vi_zero && !@vi_waiting_operator.nil? && @vi_arg.nil?
   end
 
   ARGUMENT_DIGIT_METHODS = %i[ed_digit vi_zero ed_argument_digit]
