@@ -186,9 +186,13 @@ class Reline::Face
       conf.define :scrollbar, style: :reset
     end
     config(:completion_dialog) do |conf|
-      conf.define :default, foreground: :bright_white, background: :gray
-      conf.define :enhanced, foreground: :black, background: :white
-      conf.define :scrollbar, foreground: :white, background: :gray
+      if ENV['NO_COLOR'].to_s.empty?
+        conf.define :default, foreground: :bright_white, background: :gray
+        conf.define :enhanced, foreground: :black, background: :white
+        conf.define :scrollbar, foreground: :white, background: :gray
+      else
+        conf.define :enhanced, style: :negative
+      end
     end
   end
 

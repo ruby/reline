@@ -5,12 +5,14 @@ This is primarily used to customize the appearance of the method completion dial
 
 ## Usage
 
-### ex: Change the background color of the completion dialog cyan to blue
+When `NO_COLOR` is set to a non-empty value before Reline loads, the completion dialog uses the terminal's default colors.
+The selected item is shown in reverse video. An explicit `Reline::Face.config(:completion_dialog)` still takes precedence.
+
+### Change the background of the completion dialog to blue
 
 ```ruby
 Reline::Face.config(:completion_dialog) do |conf|
   conf.define :default, foreground: :white, background: :blue
-  #                                                     ^^^^^ `:cyan` by default
   conf.define :enhanced, foreground: :white, background: :magenta
   conf.define :scrollbar, foreground: :white, background: :blue
 end
@@ -87,7 +89,7 @@ Regarding `.irbrc`, please refer to the following link: [https://ruby.github.io/
 
 You can see the current Face configuration by `Reline::Face.configs` method
 
-Example:
+Example with `NO_COLOR` unset:
 
 ```ruby
 irb(main):001:0> Reline::Face.configs
@@ -97,9 +99,9 @@ irb(main):001:0> Reline::Face.configs
    :enhanced=>{:style=>:reset, :escape_sequence=>"\e[0m"},
    :scrollbar=>{:style=>:reset, :escape_sequence=>"\e[0m"}},
  :completion_dialog=>
-  {:default=>{:foreground=>:white, :background=>:cyan, :escape_sequence=>"\e[0m\e[37;46m"},
-   :enhanced=>{:foreground=>:white, :background=>:magenta, :escape_sequence=>"\e[0m\e[37;45m"},
-   :scrollbar=>{:foreground=>:white, :background=>:cyan, :escape_sequence=>"\e[0m\e[37;46m"}}}
+  {:default=>{:foreground=>:bright_white, :background=>:gray, :escape_sequence=>"\e[0m\e[97;100m"},
+   :enhanced=>{:foreground=>:black, :background=>:white, :escape_sequence=>"\e[0m\e[30;47m"},
+   :scrollbar=>{:foreground=>:white, :background=>:gray, :escape_sequence=>"\e[0m\e[37;100m"}}}
 ```
 
 ## 256-Color and TrueColor
