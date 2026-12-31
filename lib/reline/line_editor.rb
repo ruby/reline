@@ -1004,7 +1004,8 @@ class Reline::LineEditor
       cleanup_waiting unless key.size == 1
     end
     if @vi_waiting_operator
-      cleanup_waiting unless VI_WAITING_ACCEPT_METHODS.include?(method_symbol) || VI_MOTIONS.include?(method_symbol)
+      # A motion waiting for its argument (e.g. the target character of f or t) takes this key whatever it is bound to.
+      cleanup_waiting unless @waiting_proc || VI_WAITING_ACCEPT_METHODS.include?(method_symbol) || VI_MOTIONS.include?(method_symbol)
     end
 
     process_insert(force: method_symbol != :ed_insert)
