@@ -630,4 +630,29 @@ class Reline::Config::Test < Reline::TestCase
 
     assert_equal "INPUTRC:4: can't be converted to the locale #{Reline.encoding_system_needs}", e.message
   end
+
+  def test_read_with_invalid_byte_sequence_in_other_encoding
+    # An inputrc whose bytes are invalid in an encoding different from the
+    # locale encoding must warn and return nil instead of crashing.
+    other_encoding = Reline.encoding_system_needs == Encoding::EUC_JP ? Encoding::UTF_8 : Encoding::EUC_JP
+    lines = ["# \xFF\n".dup.force_encoding(other_encoding)]
+
+    assert_raise(Reline::ConfigEncodingConversionError) do
+      @config.read_lines(lines, "INPUTRC")
+    end
+
+    file = Object.new
+    file.define_singleton_method(:readlines) { lines }
+    require 'stringio'
+    original_stderr = $stderr
+    $stderr = StringIO.new
+    begin
+      result = @config.read(file)
+      warning = $stderr.string
+    ensure
+      $stderr = original_stderr
+    end
+    assert_nil result
+    assert_match(/can't be converted to the locale/, warning)
+  end
 end
