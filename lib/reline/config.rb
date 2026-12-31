@@ -134,7 +134,7 @@ class Reline::Config
 
     read_lines(lines, file)
     self
-  rescue InvalidInputrc => e
+  rescue InvalidInputrc, Reline::ConfigEncodingConversionError => e
     warn e.message
     nil
   end
@@ -168,7 +168,7 @@ class Reline::Config
       begin
         lines = lines.map do |l|
           l.encode(Reline.encoding_system_needs)
-        rescue Encoding::UndefinedConversionError
+        rescue Encoding::UndefinedConversionError, Encoding::InvalidByteSequenceError
           mes = "The inputrc encoded in #{lines.first.encoding.name} can't be converted to the locale #{Reline.encoding_system_needs.name}."
           raise Reline::ConfigEncodingConversionError.new(mes)
         end
